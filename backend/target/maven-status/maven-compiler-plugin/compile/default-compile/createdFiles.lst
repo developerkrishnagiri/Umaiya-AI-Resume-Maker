@@ -40,6 +40,7 @@ com\aicareer\entity\Experience$ExperienceBuilder.class
 com\aicareer\repository\JobRepository.class
 com\aicareer\entity\User.class
 com\aicareer\security\OAuth2LoginSuccessHandler.class
+com\aicareer\service\OpenAiService$ProviderConfig.class
 com\aicareer\service\SubscriptionService.class
 com\aicareer\config\SecurityConfig.class
 com\aicareer\entity\PasswordResetToken$PasswordResetTokenBuilder.class

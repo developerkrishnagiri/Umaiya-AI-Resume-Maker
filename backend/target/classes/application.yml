@@ -2,9 +2,9 @@ spring:
   application:
     name: ai-career-platform
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/ai_career_platform}
-    username: ${DB_USERNAME:postgres}
-    password: ${DB_PASSWORD:1234}
+    url: ${DB_URL:postgresql://dpg-d6micrn5r7bs73cf6qn0-a.oregon-postgres.render.com:5432/umaiya_ai_resume}
+    username: ${DB_USERNAME:umaiya_ai_resume_user}
+    password: ${DB_PASSWORD:GWVnbhW0dBfLR3BehD39wUJxnKCbc4Ji}
     driver-class-name: org.postgresql.Driver
     hikari:
       maximum-pool-size: 20
@@ -76,7 +76,19 @@ jwt:
 openai:
   api-key: ${OPENAI_API_KEY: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}
   model: ${OPENAI_MODEL:gpt-4o-mini}
-  base-url: https://api.openai.com/v1
+  base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
+
+# DeepSeek (OpenAI-compatible)
+deepseek:
+  api-key: ${DEEPSEEK_API_KEY:sk-06dfadfd2be349a893d76b5b1030ad26}
+  model: ${DEEPSEEK_MODEL:deepseek-flash}
+  base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com/v1}
+
+# OpenRouter (OpenAI-compatible)
+openrouter:
+  api-key: ${OPENROUTER_API_KEY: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}
+  model: ${OPENROUTER_MODEL:openrouter/free}
+  base-url: ${OPENROUTER_BASE_URL:https://openrouter.ai/api/v1}
 
 # Gemini
 gemini:

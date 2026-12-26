@@ -33,6 +33,7 @@ const TEMPLATES = [
     { id: 'elegant', name: 'Elegant', color: 'from-violet-500 to-purple-600' },
     { id: 'compact', name: 'Compact', color: 'from-lime-500 to-green-600' },
     { id: 'ats-optimized', name: 'ATS Optimized', color: 'from-red-500 to-rose-600' },
+    { id: 'ats-free', name: 'ATS-Free', color: 'from-neutral-700 to-black' },
 ]
 
 const SECTION_TYPES = [
@@ -310,7 +311,8 @@ function ResumePreview({ resume }) {
         tech: { font: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace', primary: 'text-cyan-900', secondary: 'text-cyan-700', border: 'border-cyan-500', bg: 'bg-white' },
         elegant: { font: 'Garamond, serif', primary: 'text-violet-900', secondary: 'text-violet-700', border: 'border-violet-300', bg: 'bg-gray-50' },
         compact: { font: 'Arial, sans-serif', primary: 'text-lime-900', secondary: 'text-lime-700', border: 'border-lime-700', bg: 'bg-white' },
-        'ats-optimized': { font: 'Times New Roman, serif', primary: 'text-black', secondary: 'text-black', border: 'border-black', bg: 'bg-white' }
+        'ats-optimized': { font: 'Times New Roman, serif', primary: 'text-black', secondary: 'text-black', border: 'border-black', bg: 'bg-white' },
+        'ats-free': { font: 'Arial, Helvetica, sans-serif', primary: 'text-black', secondary: 'text-black', border: 'border-black', bg: 'bg-white' }
     };
     const t = templateStyles[resume.templateId] || templateStyles.professional;
 
@@ -624,6 +626,237 @@ function ResumePreview({ resume }) {
                 </div>
             </div>
         )
+    }
+
+    if (resume.templateId === 'ats-free') {
+        const AtsFreeHeading = ({ title }) => (
+            <h2 className="text-[12px] font-bold uppercase tracking-normal text-black border-b border-black pb-0.5 mb-2 mt-3.5">
+                {title}
+            </h2>
+        );
+
+        const showSubtitle =
+            resume.title &&
+            resume.title.trim() &&
+            resume.title.trim() !== 'Untitled Resume' &&
+            resume.title.trim().toLowerCase() !== (resume.fullName || '').trim().toLowerCase();
+
+        const contactItems = [
+            resume.location,
+            resume.phone,
+            resume.email,
+            resume.linkedin,
+            resume.github,
+            resume.website,
+        ].filter(Boolean);
+
+        const renderAtsFreeSections = (sectionIds) =>
+            sectionIds.map((sectionId) => {
+                switch (sectionId) {
+                    case 'summary':
+                        return resume.summary ? (
+                            <div key={sectionId} className="mb-2.5">
+                                <AtsFreeHeading title="Professional Summary" />
+                                <p className="text-[11px] leading-[1.45] text-black text-justify">
+                                    {resume.summary}
+                                </p>
+                            </div>
+                        ) : null;
+                    case 'skills':
+                        return resume.skills?.length > 0 ? (
+                            <div key={sectionId} className="mb-2.5">
+                                <AtsFreeHeading title="Core Skills" />
+                                <ul className="space-y-0.5">
+                                    {resume.skills.map((skill, i) => (
+                                        <li key={i} className="text-[11px] leading-[1.35] text-black pl-2">
+                                            • {skill.name}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        ) : null;
+                    case 'experience':
+                        return resume.experiences?.length > 0 ? (
+                            <div key={sectionId} className="mb-2.5">
+                                <AtsFreeHeading title="Professional Experience" />
+                                <div className="space-y-3">
+                                    {resume.experiences.map((exp, i) => {
+                                        const dateRange = [
+                                            exp.startDate,
+                                            exp.endDate || (exp.current ? 'Present' : ''),
+                                        ]
+                                            .filter(Boolean)
+                                            .join(' – ');
+                                        const companyLine = [exp.company, exp.location]
+                                            .filter(Boolean)
+                                            .join(', ');
+
+                                        return (
+                                            <div key={i}>
+                                                {exp.title && (
+                                                    <div className="text-[11.5px] font-bold text-black leading-tight">
+                                                        {exp.title}
+                                                    </div>
+                                                )}
+                                                {(companyLine || dateRange) && (
+                                                    <div className="flex justify-between items-baseline gap-3 text-[11px] font-bold text-black mt-0.5">
+                                                        <span>{companyLine ? `${companyLine}${dateRange ? ' |' : ''}` : ''}</span>
+                                                        {dateRange && (
+                                                            <span className="whitespace-nowrap shrink-0">{dateRange}</span>
+                                                        )}
+                                                    </div>
+                                                )}
+                                                {exp.description && (
+                                                    <div className="text-[11px] text-black mt-0.5">
+                                                        {exp.description}
+                                                    </div>
+                                                )}
+                                                {exp.bullets?.filter(Boolean).length > 0 && (
+                                                    <ul className="mt-1 space-y-0.5">
+                                                        {exp.bullets.filter(Boolean).map((b, j) => (
+                                                            <li key={j} className="text-[11px] leading-[1.4] text-black pl-2">
+                                                                • {b}
+                                                            </li>
+                                                        ))}
+                                                    </ul>
+                                                )}
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        ) : null;
+                    case 'projects':
+                        return resume.projects?.length > 0 ? (
+                            <div key={sectionId} className="mb-2.5">
+                                <AtsFreeHeading title="Projects" />
+                                <div className="space-y-2.5">
+                                    {resume.projects.map((proj, i) => {
+                                        const dateRange = [proj.startDate, proj.endDate]
+                                            .filter(Boolean)
+                                            .join(' – ');
+                                        return (
+                                            <div key={i}>
+                                                <div className="flex justify-between items-baseline gap-3 text-[11px] font-bold text-black">
+                                                    <span>
+                                                        {proj.name}
+                                                        {proj.role ? ` | ${proj.role}` : ''}
+                                                    </span>
+                                                    {dateRange && (
+                                                        <span className="whitespace-nowrap shrink-0">{dateRange}</span>
+                                                    )}
+                                                </div>
+                                                {proj.url && (
+                                                    <div className="text-[10.5px] text-black underline mt-0.5">
+                                                        {proj.url}
+                                                    </div>
+                                                )}
+                                                {proj.description && (
+                                                    <p className="text-[11px] leading-[1.4] text-black mt-0.5 text-justify">
+                                                        {proj.description}
+                                                    </p>
+                                                )}
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        ) : null;
+                    case 'education':
+                        return resume.educations?.length > 0 ? (
+                            <div key={sectionId} className="mb-2.5">
+                                <AtsFreeHeading title="Education" />
+                                <ul className="space-y-1">
+                                    {resume.educations.map((edu, i) => {
+                                        const degreeText = [
+                                            edu.degree
+                                                ? `${edu.degree}${edu.fieldOfStudy ? ` in ${edu.fieldOfStudy}` : ''}`
+                                                : edu.fieldOfStudy,
+                                            edu.institution,
+                                        ]
+                                            .filter(Boolean)
+                                            .join(', ');
+                                        const dateText =
+                                            edu.endDate || (edu.current ? 'Present' : edu.startDate || '');
+                                        const gpaText = edu.gpa ? `CGPA/GPA: ${edu.gpa}` : '';
+                                        const fullEduLine = [degreeText, dateText, gpaText]
+                                            .filter(Boolean)
+                                            .join(' | ');
+
+                                        return (
+                                            <li key={i} className="text-[11px] leading-[1.4] text-black pl-2">
+                                                • {fullEduLine}
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            </div>
+                        ) : null;
+                    case 'certifications':
+                        return resume.certifications?.length > 0 ? (
+                            <div key={sectionId} className="mb-2.5">
+                                <AtsFreeHeading title="Certifications" />
+                                <ul className="space-y-0.5">
+                                    {resume.certifications.map((cert, i) => {
+                                        const titlePart = [cert.name, cert.issuer]
+                                            .filter(Boolean)
+                                            .join(' – ');
+                                        const certLine = [titlePart, cert.issueDate]
+                                            .filter(Boolean)
+                                            .join(' | ');
+                                        return (
+                                            <li key={i} className="text-[11px] leading-[1.4] text-black pl-2">
+                                                • {certLine}
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            </div>
+                        ) : null;
+                    case 'languages':
+                        return resume.languages?.length > 0 ? (
+                            <div key={sectionId} className="mb-2.5">
+                                <AtsFreeHeading title="Languages" />
+                                <p className="text-[11px] leading-[1.4] text-black">
+                                    {resume.languages
+                                        .map((lang) =>
+                                            lang.proficiency
+                                                ? `${lang.name} – ${lang.proficiency}`
+                                                : lang.name
+                                        )
+                                        .join(' | ')}
+                                </p>
+                            </div>
+                        ) : null;
+                    default:
+                        return null;
+                }
+            });
+
+        return (
+            <div
+                className="bg-white text-black px-10 py-9 rounded-xl shadow-2xl min-h-[11in] w-full"
+                style={{ fontFamily: t.font }}
+            >
+                <div className="text-center mb-3">
+                    <h1 className="text-[22px] font-bold uppercase tracking-wide text-black leading-tight">
+                        {resume.fullName || 'Your Name'}
+                    </h1>
+                    {showSubtitle && (
+                        <div className="text-[12.5px] font-bold text-black mt-1">
+                            {resume.title}
+                        </div>
+                    )}
+                    {contactItems.length > 0 && (
+                        <p className="text-[11px] text-black mt-0.5">
+                            {contactItems.join(' | ')}
+                        </p>
+                    )}
+                </div>
+
+                {renderAtsFreeSections(sections)}
+            </div>
+        );
     }
 
     return (

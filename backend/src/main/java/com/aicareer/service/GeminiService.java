@@ -2,6 +2,7 @@ package com.aicareer.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.*;
 import org.springframework.beans.factory.annotation.Value;
@@ -12,8 +13,11 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 @Service
+@RequiredArgsConstructor
 @Slf4j
 public class GeminiService {
+
+        private final OpenAiService openAiService;
 
         @Value("${gemini.api-key:}")
         private String apiKey;
@@ -29,55 +33,58 @@ public class GeminiService {
         private final ObjectMapper objectMapper = new ObjectMapper();
 
         public String generateContent(String prompt) {
-                if (apiKey == null || apiKey.isBlank()) {
-                        log.warn("Gemini API key not configured");
-                        return null;
-                }
+                if (apiKey != null && !apiKey.isBlank()) {
+                        try {
+                                // Gemini API expects: { "contents": [{ "parts": [{ "text": "..." }] }] }
+                                Map<String, Object> part = Map.of("text", prompt);
+                                Map<String, Object> content = Map.of("parts", List.of(part));
+                                Map<String, Object> payload = Map.of("contents", List.of(content));
 
-                try {
-                        // Gemini API expects: { "contents": [{ "parts": [{ "text": "..." }] }] }
-                        Map<String, Object> part = Map.of("text", prompt);
-                        Map<String, Object> content = Map.of("parts", List.of(part));
-                        Map<String, Object> payload = Map.of("contents", List.of(content));
+                                String body = objectMapper.writeValueAsString(payload);
 
-                        String body = objectMapper.writeValueAsString(payload);
+                                // Endpoint:
+                                // https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={apiKey}
+                                String url = "https://generativelanguage.googleapis.com/v1beta/models/" + model.trim()
+                                                + ":generateContent?key=" + apiKey.trim();
+                                log.info("Gemini Request URL: https://generativelanguage.googleapis.com/v1beta/models/{}:generateContent",
+                                                model.trim());
 
-                        // Endpoint:
-                        // https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={apiKey}
-                        String url = "https://generativelanguage.googleapis.com/v1beta/models/" + model.trim()
-                                        + ":generateContent?key=" + apiKey.trim();
-                        log.info("Gemini Request URL: https://generativelanguage.googleapis.com/v1beta/models/{}:generateContent",
-                                        model.trim());
+                                Request request = new Request.Builder()
+                                                .url(url)
+                                                .post(RequestBody.create(body, MediaType.parse("application/json")))
+                                                .build();
 
-                        Request request = new Request.Builder()
-                                        .url(url)
-                                        .post(RequestBody.create(body, MediaType.parse("application/json")))
-                                        .build();
+                                try (Response response = httpClient.newCall(request).execute()) {
+                                        if (response.isSuccessful() && response.body() != null) {
+                                                String responseBody = response.body().string();
+                                                JsonNode json = objectMapper.readTree(responseBody);
 
-                        try (Response response = httpClient.newCall(request).execute()) {
-                                if (!response.isSuccessful()) {
-                                        String errBody = response.body() != null ? response.body().string() : "No body";
-                                        log.error("Gemini error: {} - {}", response.code(), errBody);
-                                        return null;
+                                                // Response structure: { "candidates": [{ "content": { "parts": [{ "text": "..."
+                                                // }] } }] }
+                                                String text = json.path("candidates")
+                                                                .path(0)
+                                                                .path("content")
+                                                                .path("parts")
+                                                                .path(0)
+                                                                .path("text")
+                                                                .asText("");
+                                                if (!text.isBlank()) {
+                                                        return cleanJsonResponse(text);
+                                                }
+                                        } else {
+                                                String errBody = response.body() != null ? response.body().string() : "No body";
+                                                log.error("Gemini error: {} - {}", response.code(), errBody);
+                                        }
                                 }
-                                String responseBody = response.body().string();
-                                JsonNode json = objectMapper.readTree(responseBody);
-
-                                // Response structure: { "candidates": [{ "content": { "parts": [{ "text": "..."
-                                // }] } }] }
-                                String text = json.path("candidates")
-                                                .get(0)
-                                                .path("content")
-                                                .path("parts")
-                                                .get(0)
-                                                .path("text")
-                                                .asText();
-                                return cleanJsonResponse(text);
+                        } catch (Exception e) {
+                                log.error("Gemini request failed: {}", e.getMessage());
                         }
-                } catch (Exception e) {
-                        log.error("Gemini request failed: {}", e.getMessage());
-                        return null;
+                } else {
+                        log.warn("Gemini API key not configured");
                 }
+
+                log.info("Falling back to OpenAI-compatible provider via OpenAiService");
+                return cleanJsonResponse(openAiService.chat("You are a helpful AI career assistant.", prompt));
         }
 
         private String cleanJsonResponse(String text) {

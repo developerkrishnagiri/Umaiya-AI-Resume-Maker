@@ -21,6 +21,27 @@ public class OpenAiService {
     @Value("${openai.model:gpt-4o}")
     private String model;
 
+    @Value("${openai.base-url:https://api.openai.com/v1}")
+    private String baseUrl;
+
+    @Value("${deepseek.api-key:}")
+    private String deepseekApiKey;
+
+    @Value("${deepseek.model:deepseek-flash}")
+    private String deepseekModel;
+
+    @Value("${deepseek.base-url:https://api.deepseek.com/v1}")
+    private String deepseekBaseUrl;
+
+    @Value("${openrouter.api-key:}")
+    private String openRouterApiKey;
+
+    @Value("${openrouter.model:openrouter/free}")
+    private String openRouterModel;
+
+    @Value("${openrouter.base-url:https://openrouter.ai/api/v1}")
+    private String openRouterBaseUrl;
+
     private final OkHttpClient httpClient = new OkHttpClient.Builder()
             .connectTimeout(30, TimeUnit.SECONDS)
             .readTimeout(60, TimeUnit.SECONDS)
@@ -28,15 +49,46 @@ public class OpenAiService {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    private record ProviderConfig(String name, String baseUrl, String apiKey, String model) {
+    }
+
     public String chat(String systemPrompt, String userMessage) {
-        if (apiKey == null || apiKey.isBlank()) {
-            log.warn("OpenAI API key not configured — returning mock response");
-            return getMockResponse(userMessage);
+        List<ProviderConfig> providers = List.of(
+                new ProviderConfig("OpenAI", baseUrl, apiKey, model),
+                new ProviderConfig("DeepSeek", deepseekBaseUrl, deepseekApiKey, deepseekModel),
+                new ProviderConfig("OpenRouter", openRouterBaseUrl, openRouterApiKey, openRouterModel));
+
+        for (ProviderConfig provider : providers) {
+            String response = sendChatCompletion(
+                    provider.name(), provider.baseUrl(), provider.apiKey(), provider.model(),
+                    systemPrompt, userMessage);
+            if (response != null) {
+                return response;
+            }
+        }
+
+        log.warn("No working OpenAI/DeepSeek/OpenRouter API key configured — returning mock response");
+        return getMockResponse(userMessage);
+    }
+
+    private String sendChatCompletion(
+            String providerName,
+            String providerBaseUrl,
+            String providerApiKey,
+            String providerModel,
+            String systemPrompt,
+            String userMessage) {
+        if (providerApiKey == null || providerApiKey.isBlank()) {
+            return null;
         }
 
         try {
+            String normalizedBase = (providerBaseUrl != null && !providerBaseUrl.isBlank())
+                    ? providerBaseUrl.trim().replaceAll("/+$", "")
+                    : "https://api.openai.com/v1";
+
             Map<String, Object> payload = Map.of(
-                    "model", model,
+                    "model", providerModel,
                     "messages", List.of(
                             Map.of("role", "system", "content", systemPrompt),
                             Map.of("role", "user", "content", userMessage)),
@@ -45,8 +97,8 @@ public class OpenAiService {
 
             String body = objectMapper.writeValueAsString(payload);
             Request request = new Request.Builder()
-                    .url("https://api.openai.com/v1/chat/completions")
-                    .header("Authorization", "Bearer " + apiKey)
+                    .url(normalizedBase + "/chat/completions")
+                    .header("Authorization", "Bearer " + providerApiKey.trim())
                     .header("Content-Type", "application/json")
                     .post(RequestBody.create(body, MediaType.parse("application/json")))
                     .build();
@@ -54,16 +106,21 @@ public class OpenAiService {
             try (Response response = httpClient.newCall(request).execute()) {
                 if (!response.isSuccessful()) {
                     String errBody = response.body() != null ? response.body().string() : "No body";
-                    log.error("OpenAI error: {} - {}", response.code(), errBody);
-                    return getMockResponse(userMessage);
+                    log.error("{} error: {} - {}", providerName, response.code(), errBody);
+                    return null;
                 }
                 String responseBody = response.body().string();
                 JsonNode json = objectMapper.readTree(responseBody);
-                return json.path("choices").get(0).path("message").path("content").asText();
+                JsonNode contentNode = json.path("choices").path(0).path("message").path("content");
+                if (contentNode.isMissingNode() || contentNode.isNull() || contentNode.asText().isBlank()) {
+                    log.warn("{} returned empty message content", providerName);
+                    return null;
+                }
+                return contentNode.asText();
             }
         } catch (Exception e) {
-            log.error("OpenAI request failed: {}", e.getMessage());
-            return getMockResponse(userMessage);
+            log.error("{} request failed: {}", providerName, e.getMessage());
+            return null;
         }
     }
 

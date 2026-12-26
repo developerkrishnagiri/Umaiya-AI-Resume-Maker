@@ -15,6 +15,8 @@ const templateColors = {
     elegant: 'from-violet-500 to-purple-600',
     compact: 'from-lime-500 to-green-600',
     ats: 'from-red-500 to-rose-600',
+    'ats-optimized': 'from-red-500 to-rose-600',
+    'ats-free': 'from-neutral-700 to-black',
 }
 
 export default function ResumesPage() {

@@ -62,6 +62,10 @@ public class AtsController {
             @AuthenticationPrincipal UserDetails ud,
             @RequestBody Map<String, String> req) {
         String letter = atsService.generateCoverLetter(req.get("resumeId"), req.get("jobDescription"), getUserId(ud));
+        if (letter == null || letter.isBlank()) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(Map.of("message", "AI service returned no response"));
+        }
         return ResponseEntity.ok(Map.of("coverLetter", letter));
     }
 }
